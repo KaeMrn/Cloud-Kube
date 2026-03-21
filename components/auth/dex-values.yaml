@@ -1,0 +1,34 @@
+config:
+  issuer: http://dex.108.129.168.254.nip.io
+
+  storage:
+    type: memory
+
+  web:
+    http: 0.0.0.0:5556
+
+  staticClients:
+    - id: oauth2-proxy
+      redirectURIs:
+        - http://auth.108.129.168.254.nip.io/oauth2/callback
+        - https://auth.108.129.168.254.nip.io/oauth2/callback
+      name: oauth2-proxy
+      secret: oauth2-proxy-secret
+
+  enablePasswordDB: true
+
+  staticPasswords:
+    - email: admin@kubequest.local
+      # hash de "kubequest" généré avec bcrypt
+      hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
+      username: admin
+      userID: "08a8684b-db88-4b73-90a9-3cd1661f5466"
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: dex.108.129.168.254.nip.io
+      paths:
+        - path: /
+          pathType: Prefix

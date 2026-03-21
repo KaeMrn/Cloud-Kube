@@ -1,0 +1,18 @@
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: RequireResourceLimits
+metadata:
+  name: require-resource-limits
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    # Exclure les namespaces système
+    excludedNamespaces:
+      - kube-system
+      - gatekeeper-system
+      - ingress-nginx
+      - monitoring
+      - logging
+      - kubernetes-dashboard
+      - auth

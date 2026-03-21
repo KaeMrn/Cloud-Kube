@@ -1,0 +1,30 @@
+config:
+  clientID: oauth2-proxy
+  clientSecret: oauth2-proxy-secret
+  # Cookie secret : exactement 16, 24 ou 32 caractères
+  cookieSecret: "kubequest1234567"
+
+  configFile: |-
+    provider = "oidc"
+    oidc_issuer_url = "http://dex.108.129.168.254.nip.io"
+    redirect_url = "http://auth.108.129.168.254.nip.io/oauth2/callback"
+    email_domains = ["*"]
+    upstreams = ["file:///dev/null"]
+    http_address = "0.0.0.0:4180"
+    reverse_proxy = true
+    skip_provider_button = true
+    skip_jwt_bearer_tokens = true
+    cookie_secure = false
+    cookie_samesite = "lax"
+    cookie_domains = [".108.129.168.254.nip.io"]
+    whitelist_domains = [".108.129.168.254.nip.io"]
+    cookie_csrf_per_request = true
+    cookie_csrf_expire = "5m"
+
+ingress:
+  enabled: true
+  className: nginx
+  path: /oauth2
+  pathType: Prefix
+  hosts:
+    - auth.108.129.168.254.nip.io

@@ -1,0 +1,14 @@
+loki:
+  commonConfig:
+    replication_factor: 1
+  storage:
+    type: filesystem
+
+singleBinary:
+  replicas: 1
+
+grafana:
+  enabled: false  # On utilise déjà Grafana du monitoring stack
+
+promtail:
+  enabled: true   # Collecte les logs de tous les pods automatiquement
