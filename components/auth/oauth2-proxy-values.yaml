@@ -6,8 +6,9 @@ config:
 
   configFile: |-
     provider = "oidc"
-    oidc_issuer_url = "http://dex.108.129.168.254.nip.io"
-    redirect_url = "http://auth.108.129.168.254.nip.io/oauth2/callback"
+    oidc_issuer_url = "http://dex.auth.svc.cluster.local:5556"
+    insecure_oidc_skip_issuer_verification = true
+    redirect_url = "http://auth.108.129.143.209.nip.io/oauth2/callback"
     email_domains = ["*"]
     upstreams = ["file:///dev/null"]
     http_address = "0.0.0.0:4180"
@@ -16,8 +17,8 @@ config:
     skip_jwt_bearer_tokens = true
     cookie_secure = false
     cookie_samesite = "lax"
-    cookie_domains = [".108.129.168.254.nip.io"]
-    whitelist_domains = [".108.129.168.254.nip.io"]
+    cookie_domains = [".108.129.143.209.nip.io"]
+    whitelist_domains = [".108.129.143.209.nip.io"]
     cookie_csrf_per_request = true
     cookie_csrf_expire = "5m"
 
@@ -27,4 +28,4 @@ ingress:
   path: /oauth2
   pathType: Prefix
   hosts:
-    - auth.108.129.168.254.nip.io
+    - auth.108.129.143.209.nip.io

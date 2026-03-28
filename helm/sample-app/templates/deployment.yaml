@@ -1,0 +1,100 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-app
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: sample-app
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/version: {{ .Chart.AppVersion }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/component: web
+spec:
+  replicas: {{ .Values.app.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sample-app
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sample-app
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/version: {{ .Chart.AppVersion }}
+        app.kubernetes.io/component: web
+    spec:
+      # Affinité : répartit les pods sur des nodes différents si possible
+      affinity: {{ toYaml .Values.app.affinity | nindent 8 }}
+
+      # Init container : attend que MySQL soit prêt avant de démarrer l'app
+      initContainers:
+        - name: wait-for-db
+          image: mysql:8.0
+          command:
+            - sh
+            - -c
+            - |
+              until mysqladmin ping -h {{ .Release.Name }}-mysql -u app_user -papp_password --silent; do
+                echo "En attente de MySQL..."
+                sleep 2
+              done
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
+
+      containers:
+        - name: app
+          image: {{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}
+          imagePullPolicy: {{ .Values.app.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 80
+
+          # Variables d'environnement — données sensibles via Secret
+          env:
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sample-app-app-secret
+                  key: app-key
+            - name: APP_ENV
+              value: "production"
+            - name: APP_DEBUG
+              value: "false"
+            - name: DB_CONNECTION
+              value: "mysql"
+            - name: DB_HOST
+              value: "{{ .Release.Name }}-mysql"
+            - name: DB_PORT
+              value: "3306"
+            - name: DB_DATABASE
+              value: "app_database"
+            - name: DB_USERNAME
+              value: "app_user"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sample-app-db-secret
+                  key: db-password
+
+          # Probes — K8s sait si le pod est sain ou pas
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 5
+
+          # Limites CPU/RAM (best practice obligatoire)
+          resources: {{ toYaml .Values.app.resources | nindent 12 }}

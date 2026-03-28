@@ -16,3 +16,4 @@ spec:
       - logging
       - kubernetes-dashboard
       - auth
+      - local-path-storage

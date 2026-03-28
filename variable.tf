@@ -16,6 +16,12 @@ variable "instance_type_kube" {
   default     = "t3.small" # 2 vCPU, 2 GB RAM — minimum viable pour kubeadm
 }
 
+variable "instance_type_kube2" {
+  description = "Type d'instance pour le worker node kube-2"
+  type        = string
+  default     = "m7i-flex.large" # 2 vCPU, 8 GB RAM — free tier eligible
+}
+
 variable "instance_type_small" {
   description = "Type d'instance pour ingress et monitoring"
   type        = string

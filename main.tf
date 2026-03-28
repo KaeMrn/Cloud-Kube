@@ -137,7 +137,7 @@ resource "aws_instance" "kube1" {
 # ─────────────────────────────────────────────
 resource "aws_instance" "kube2" {
   ami                         = data.aws_ami.ubuntu.id
-  instance_type               = var.instance_type_kube
+  instance_type               = var.instance_type_kube2
   key_name                    = aws_key_pair.kubequest.key_name
   vpc_security_group_ids      = [aws_security_group.kubequest.id]
   associate_public_ip_address = true

@@ -1,0 +1,47 @@
+# ─────────────────────────────────────────────
+# Application
+# ─────────────────────────────────────────────
+app:
+  image:
+    repository: exesiga12221/sample-app
+    tag: "1.0.1"
+    pullPolicy: IfNotPresent
+
+  # Nombre de réplicas (best practice : min 2 pour la haute dispo)
+  replicaCount: 2
+
+  # Clé Laravel (APP_KEY) — stockée dans un Secret K8s
+  appKey: "base64:DJYTvaRkEZ/YcQsX3TMpB0iCjgme2rhlIOus9A1hnj4="
+
+  # Ressources CPU/RAM (best practice obligatoire)
+  resources:
+    requests:
+      cpu: "100m"       # 0.1 vCPU garanti
+      memory: "128Mi"
+    limits:
+      cpu: "500m"       # max 0.5 vCPU
+      memory: "512Mi"
+
+  # Ingress — URL d'accès à l'app
+  ingress:
+    enabled: true
+    className: nginx
+    host: app.108.130.107.178.nip.io   # à mettre à jour avec l'IP de kube-2
+
+  # Affinité — force à répartir les pods sur des nodes différents
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: sample-app
+            topologyKey: kubernetes.io/hostname
+
+# ─────────────────────────────────────────────
+# Base de données MySQL (image officielle)
+# ─────────────────────────────────────────────
+mysql:
+  persistence:
+    size: 5Gi

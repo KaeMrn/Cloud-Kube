@@ -9,3 +9,10 @@ terraform.tfstate.backup
 *.pem
 *.key
 kubeconfig
+
+# Claude Code
+.claude/
+
+# Helm
+helm/**/charts/
+Chart.lock
