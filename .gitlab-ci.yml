@@ -63,6 +63,7 @@ ansible:deploy:
     - job: terraform:apply
       artifacts: true
   before_script:
+    - apt-get update -qq && apt-get install -y -qq git openssh-client
     - pip install ansible boto3 --quiet
     - mkdir -p ~/.ssh
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
