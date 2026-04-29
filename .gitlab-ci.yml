@@ -67,6 +67,7 @@ ansible:deploy:
     ANSIBLE_ROLES_PATH: "$CI_PROJECT_DIR/ansible/roles"
     ANSIBLE_INVENTORY: "$CI_PROJECT_DIR/ansible/inventory/hosts.ini"
     ANSIBLE_VARS_ENABLED: "host_group_vars"
+    ANSIBLE_EXTRA_VARS: "ci_project_dir=$CI_PROJECT_DIR"
   before_script:
     - apt-get update -qq && apt-get install -y -qq git openssh-client
     - pip install ansible boto3 --quiet
@@ -174,7 +175,7 @@ ansible:deploy:
     - cd ansible
     - ansible-playbook playbooks/00-ping.yml
     - ansible-playbook playbooks/01-prereqs.yml
-    - ansible-playbook playbooks/02-control-plane.yml
+    - ansible-playbook playbooks/02-control-plane.yml -e "ci_project_dir=$CI_PROJECT_DIR"
     - ansible-playbook playbooks/03-workers.yml
     - ansible-playbook playbooks/04-node-labels.yml
     - ansible-playbook playbooks/05-argocd.yml
@@ -191,7 +192,7 @@ ansible:deploy:
 
 cluster:verify:
   stage: verify
-  image: bitnami/kubectl:1.29
+  image: bitnami/kubectl:latest
   needs:
     - job: ansible:deploy
       artifacts: true

@@ -61,5 +61,5 @@
 - name: Récupérer le kubeconfig vers le runner CI
   ansible.builtin.fetch:
     src: /home/ubuntu/.kube/config
-    dest: "{{ playbook_dir }}/../kubeconfig"
+    dest: "{{ ci_project_dir }}/kubeconfig"
     flat: true
