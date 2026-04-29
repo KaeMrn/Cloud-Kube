@@ -23,14 +23,24 @@
   register: argocd_ready
   changed_when: false
 
+- name: Copier le AppProject vers kube-1
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../argocd/projects/kubequest.yaml"
+    dest: /tmp/argocd-project.yaml
+    mode: '0644'
+
 - name: Appliquer le AppProject kubequest
-  ansible.builtin.command: >
-    kubectl apply -f {{ playbook_dir }}/../argocd/projects/kubequest.yaml
+  ansible.builtin.command: kubectl apply -f /tmp/argocd-project.yaml
   changed_when: true
 
+- name: Copier le root-app vers kube-1
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../argocd/bootstrap/root-app.yaml"
+    dest: /tmp/argocd-root-app.yaml
+    mode: '0644'
+
 - name: Appliquer le root-app (bootstrap App-of-Apps)
-  ansible.builtin.command: >
-    kubectl apply -f {{ playbook_dir }}/../argocd/bootstrap/root-app.yaml
+  ansible.builtin.command: kubectl apply -f /tmp/argocd-root-app.yaml
   changed_when: true
 
 - name: Afficher l'IP du service ArgoCD
