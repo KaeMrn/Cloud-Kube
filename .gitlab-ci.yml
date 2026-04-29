@@ -48,7 +48,7 @@ terraform:apply:
       - tf-outputs.json
     expire_in: 2 hours
   rules:
-    - if: $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /\[skip ci\]/
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /\[skip ci\]/'
 
 # ── Stage 3 : Configure ─────────────────────────────────────────────────────
 
@@ -59,35 +59,15 @@ ansible:deploy:
     - job: terraform:apply
       artifacts: true
   before_script:
-    # Installer Ansible et dépendances
-    - pip install ansible ansible-lint boto3 jinja2 --quiet
-
-    # Configurer la clé SSH
+    - pip install ansible boto3 --quiet
     - mkdir -p ~/.ssh
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
-    - ssh-keyscan -t ed25519 $(python3 -c "
-        import json
-        with open('tf-outputs.json') as f:
-            tf = json.load(f)
-        ips = [
-            tf['kube1_public_ip']['value'],
-            tf['kube2_public_ip']['value'],
-            tf['ingress_public_ip']['value'],
-            tf['monitoring_public_ip']['value'],
-        ]
-        print(' '.join(ips))
-      ") >> ~/.ssh/known_hosts 2>/dev/null || true
-
-    # Configurer git pour le commit des IPs
-    - git config --global user.email "ci@kubequest.local"
-    - git config --global user.name "GitLab CI"
-
   script:
-    # ── 1. Extraire les IPs depuis Terraform outputs
+    # ── 1. Extraire les IPs depuis les outputs Terraform
     - |
-      python3 << 'EOF'
-      import json, os
+      python3 - << 'PYEOF'
+      import json
 
       with open('tf-outputs.json') as f:
           tf = json.load(f)
@@ -97,26 +77,30 @@ ansible:deploy:
       ingress_ip = tf['ingress_public_ip']['value']
       mon_ip     = tf['monitoring_public_ip']['value']
 
-      # L'IP de l'ingress est l'IP publique exposée (nip.io)
-      app_ip = ingress_ip
-
       print(f"kube-1:    {kube1_ip}")
       print(f"kube-2:    {kube2_ip}")
-      print(f"ingress:   {ingress_ip}  ← IP pour nip.io")
+      print(f"ingress:   {ingress_ip}  <- IP pour nip.io")
       print(f"monitoring:{mon_ip}")
 
-      # Écrire les IPs pour les étapes suivantes
       with open('.ci-ips', 'w') as f:
           f.write(f"KUBE1_IP={kube1_ip}\n")
           f.write(f"KUBE2_IP={kube2_ip}\n")
           f.write(f"INGRESS_IP={ingress_ip}\n")
           f.write(f"MON_IP={mon_ip}\n")
-          f.write(f"APP_IP={app_ip}\n")
-      EOF
+          f.write(f"APP_IP={ingress_ip}\n")
+      PYEOF
 
-    - source .ci-ips
+    # ── 2. Charger les variables d'environnement
+    - export $(grep -v '^#' .ci-ips | xargs)
+    - echo "APP_IP = $APP_IP"
 
-    # ── 2. Générer l'inventaire Ansible
+    # ── 3. Ajouter les hôtes SSH au known_hosts
+    - |
+      for IP in $KUBE1_IP $KUBE2_IP $INGRESS_IP $MON_IP; do
+        ssh-keyscan -T 30 -t ed25519 "$IP" >> ~/.ssh/known_hosts 2>/dev/null || true
+      done
+
+    # ── 4. Générer l'inventaire Ansible
     - |
       cat > ansible/inventory/hosts.ini << EOF
       [control_plane]
@@ -131,16 +115,15 @@ ansible:deploy:
       control_plane
       workers
       EOF
-      echo "=== Inventaire généré ==="
+      echo "=== Inventaire ==="
       cat ansible/inventory/hosts.ini
 
-    # ── 3. Mettre à jour APP_IP_PLACEHOLDER dans tous les fichiers de config
+    # ── 5. Remplacer APP_IP_PLACEHOLDER dans les fichiers de config
     - |
-      python3 << 'EOF'
-      import os, re
+      python3 - << 'PYEOF'
+      import os
 
       app_ip = os.environ['APP_IP']
-
       files_to_patch = [
           'components/auth/dex-values.yaml',
           'components/auth/oauth2-proxy-values.yaml',
@@ -149,20 +132,20 @@ ansible:deploy:
           'components/portainer/values.yaml',
           'helm/sample-app/values.yaml',
       ]
-
       for fpath in files_to_patch:
           with open(fpath) as f:
               content = f.read()
           if 'APP_IP_PLACEHOLDER' in content:
-              updated = content.replace('APP_IP_PLACEHOLDER', app_ip)
               with open(fpath, 'w') as f:
-                  f.write(updated)
-              print(f"Patché: {fpath}")
+                  f.write(content.replace('APP_IP_PLACEHOLDER', app_ip))
+              print(f"Patche: {fpath}")
           else:
-              print(f"Déjà à jour: {fpath}")
-      EOF
+              print(f"Deja a jour: {fpath}")
+      PYEOF
 
-    # ── 4. Committer et pusher les IPs mises à jour
+    # ── 6. Committer et pusher les IPs mises à jour
+    - git config --global user.email "ci@kubequest.local"
+    - git config --global user.name "GitLab CI"
     - |
       git add \
         components/auth/dex-values.yaml \
@@ -171,13 +154,13 @@ ansible:deploy:
         components/monitoring/values.yaml \
         components/portainer/values.yaml \
         helm/sample-app/values.yaml
-      git diff --cached --quiet && echo "Aucun changement d'IP" || (
-        git commit -m "ci: update nip.io IP to ${APP_IP} [skip ci]"
-        git remote set-url origin "https://ci:${GITLAB_TOKEN}@gitlab.com/exesiga/t-cloud.git"
+      git diff --cached --quiet && echo "Aucun changement IP" || (
+        git commit -m "ci: update nip.io IP to ${APP_IP} [skip ci]" &&
+        git remote set-url origin "https://ci:${GITLAB_TOKEN}@gitlab.com/exesiga/t-cloud.git" &&
         git push origin main
       )
 
-    # ── 5. Lancer les playbooks Ansible
+    # ── 7. Lancer les playbooks Ansible
     - cd ansible
     - ansible-playbook playbooks/00-ping.yml
     - ansible-playbook playbooks/01-prereqs.yml
@@ -192,7 +175,7 @@ ansible:deploy:
       - kubeconfig
     expire_in: 2 hours
   rules:
-    - if: $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /\[skip ci\]/
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /\[skip ci\]/'
 
 # ── Stage 4 : Verify ────────────────────────────────────────────────────────
 
@@ -215,4 +198,4 @@ cluster:verify:
     - echo "=== Tous les pods ==="
     - kubectl get pods -A
   rules:
-    - if: $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /\[skip ci\]/
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /\[skip ci\]/'
