@@ -4,10 +4,10 @@ variable "aws_region" {
   default     = "eu-west-1"
 }
 
-variable "public_key_path" {
-  description = "Chemin vers ta clé publique SSH"
+variable "public_key" {
+  description = "Contenu de la clé publique SSH (cat ~/.ssh/id_ed25519.pub)"
   type        = string
-  default     = "~/.ssh/id_ed25519.pub"
+  default     = ""
 }
 
 variable "instance_type_kube" {

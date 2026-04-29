@@ -21,7 +21,7 @@ data "aws_ami" "ubuntu" {
 # ─────────────────────────────────────────────
 resource "aws_key_pair" "kubequest" {
   key_name   = "kubequest-key"
-  public_key = file(var.public_key_path)
+  public_key = var.public_key
 
   tags = {
     Project = "kubequest"
