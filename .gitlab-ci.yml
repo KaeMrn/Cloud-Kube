@@ -12,7 +12,9 @@ variables:
 
 terraform:validate:
   stage: validate
-  image: hashicorp/terraform:1.9
+  image:
+    name: hashicorp/terraform:1.9
+    entrypoint: [""]
   script:
     - terraform init -backend=false
     - terraform validate
@@ -24,7 +26,7 @@ ansible:lint:
   stage: validate
   image: pipelinecomponents/ansible-lint:latest
   script:
-    - ansible-lint ansible/playbooks/ --exclude ansible/roles/
+    - cd ansible && ansible-lint playbooks/ --exclude roles/
   allow_failure: true
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
@@ -34,7 +36,9 @@ ansible:lint:
 
 terraform:apply:
   stage: provision
-  image: hashicorp/terraform:1.9
+  image:
+    name: hashicorp/terraform:1.9
+    entrypoint: [""]
   environment:
     name: production
   script:
