@@ -1,6 +1,31 @@
 ---
+# Étape 1 : récupérer la commande de join depuis le control plane
+- name: Récupérer la commande de join depuis kube-1
+  hosts: control_plane
+  become: true
+  tasks:
+    - name: Générer un token kubeadm et la commande de join
+      ansible.builtin.command: kubeadm token create --print-join-command
+      register: join_command_raw
+      changed_when: false
+
+    - name: Exposer la commande de join comme fact global
+      ansible.builtin.set_fact:
+        join_command: "{{ join_command_raw.stdout }}"
+
+# Étape 2 : joindre les workers
 - name: Jonction des workers au cluster
   hosts: workers
   become: true
-  roles:
-    - worker
+  tasks:
+    - name: Vérifier si le nœud est déjà joint au cluster
+      ansible.builtin.stat:
+        path: /etc/kubernetes/kubelet.conf
+      register: kubelet_conf
+
+    - name: Joindre le nœud au cluster (kubeadm join)
+      ansible.builtin.command: >
+        {{ hostvars[groups['control_plane'][0]]['join_command'] }}
+      when: not kubelet_conf.stat.exists
+      register: join_result
+      changed_when: join_result.rc == 0
