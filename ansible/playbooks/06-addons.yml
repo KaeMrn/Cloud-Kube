@@ -1,0 +1,35 @@
+---
+- name: Addons Kubernetes (stockage, OPA)
+  hosts: control_plane
+  become: false
+  tasks:
+    - name: Installer local-path-provisioner
+      ansible.builtin.command: >
+        kubectl apply -f {{ local_path_provisioner_manifest }}
+      changed_when: true
+
+    - name: Attendre local-path-provisioner
+      ansible.builtin.command: >
+        kubectl wait --for=condition=Available deployment/local-path-provisioner
+        -n local-path-storage --timeout=120s
+      register: lp_wait
+      changed_when: false
+
+    - name: Définir local-path comme StorageClass par défaut
+      ansible.builtin.command: >
+        kubectl patch storageclass local-path
+        -p '{"metadata": {"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
+      changed_when: true
+
+    - name: Installer OPA / Gatekeeper
+      ansible.builtin.command: >
+        kubectl apply -f {{ gatekeeper_manifest }}
+      changed_when: true
+
+    - name: Attendre Gatekeeper
+      ansible.builtin.command: >
+        kubectl wait --for=condition=Ready pod
+        -l control-plane=controller-manager
+        -n gatekeeper-system --timeout=180s
+      register: gk_wait
+      changed_when: false

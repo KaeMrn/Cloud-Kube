@@ -1,0 +1,28 @@
+---
+- name: Installer containerd
+  ansible.builtin.apt:
+    name: containerd
+    state: present
+    update_cache: true
+
+- name: Créer le répertoire de configuration containerd
+  ansible.builtin.file:
+    path: /etc/containerd
+    state: directory
+    mode: '0755'
+
+- name: Déployer la configuration containerd (SystemdCgroup = true)
+  ansible.builtin.template:
+    src: config.toml.j2
+    dest: /etc/containerd/config.toml
+    mode: '0644'
+  notify: Redémarrer containerd
+
+- name: Activer et démarrer containerd
+  ansible.builtin.systemd:
+    name: containerd
+    enabled: true
+    state: started
+
+- name: Forcer le flush des handlers
+  ansible.builtin.meta: flush_handlers

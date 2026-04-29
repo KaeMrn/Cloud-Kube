@@ -1,0 +1,7 @@
+---
+- name: Vérification de la connectivité SSH
+  hosts: k8s_cluster
+  gather_facts: false
+  tasks:
+    - name: Ping tous les noeuds
+      ansible.builtin.ping:

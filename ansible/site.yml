@@ -1,0 +1,10 @@
+---
+# Playbook maître — déploiement complet de l'infrastructure KubeQuest
+# Exécution : ansible-playbook site.yml
+- import_playbook: playbooks/00-ping.yml
+- import_playbook: playbooks/01-prereqs.yml
+- import_playbook: playbooks/02-control-plane.yml
+- import_playbook: playbooks/03-workers.yml
+- import_playbook: playbooks/04-node-labels.yml
+- import_playbook: playbooks/05-argocd.yml
+- import_playbook: playbooks/06-addons.yml

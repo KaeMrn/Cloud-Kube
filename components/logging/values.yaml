@@ -1,14 +1,17 @@
 loki:
-  commonConfig:
-    replication_factor: 1
-  storage:
-    type: filesystem
-
-singleBinary:
-  replicas: 1
-
-grafana:
-  enabled: false  
+  enabled: true
+  persistence:
+    enabled: false
+  nodeSelector:
+    node-role: monitoring
+  tolerations:
+    - key: dedicated
+      value: monitoring
+      effect: NoSchedule
 
 promtail:
-  enabled: true   
+  enabled: true
+  # promtail est un DaemonSet qui tourne sur tous les noeuds pour collecter les logs
+
+grafana:
+  enabled: false

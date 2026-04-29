@@ -5,3 +5,9 @@ namespace: ingress-nginx
 
 resources:
   - https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.10.1/deploy/static/provider/baremetal/deploy.yaml
+
+patches:
+  - path: patch-nodeselector.yaml
+    target:
+      kind: Deployment
+      name: ingress-nginx-controller

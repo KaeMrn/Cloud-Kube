@@ -1,0 +1,12 @@
+---
+- name: Vérifier si le nœud est déjà joint au cluster
+  ansible.builtin.stat:
+    path: /etc/kubernetes/kubelet.conf
+  register: kubelet_conf
+
+- name: Joindre le nœud au cluster (kubeadm join)
+  ansible.builtin.command: >
+    {{ hostvars[groups['control_plane'][0]]['join_command'] }}
+  when: not kubelet_conf.stat.exists
+  register: join_result
+  changed_when: join_result.rc == 0

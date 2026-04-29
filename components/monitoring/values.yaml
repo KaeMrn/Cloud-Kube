@@ -3,19 +3,52 @@ grafana:
   ingress:
     enabled: true
     ingressClassName: nginx
+    annotations:
+      nginx.ingress.kubernetes.io/auth-url: "http://oauth2-proxy.auth.svc.cluster.local:80/oauth2/auth"
+      nginx.ingress.kubernetes.io/auth-signin: "http://auth.APP_IP_PLACEHOLDER.nip.io/oauth2/sign_in?rd=$scheme://$host$escaped_request_uri"
     hosts:
-      - grafana.local
+      - grafana.APP_IP_PLACEHOLDER.nip.io
+  nodeSelector:
+    node-role: monitoring
+  tolerations:
+    - key: dedicated
+      value: monitoring
+      effect: NoSchedule
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      url: http://loki.logging.svc.cluster.local:3100
+      access: proxy
+      isDefault: false
 
 prometheus:
   ingress:
     enabled: true
     ingressClassName: nginx
     hosts:
-      - prometheus.local
+      - prometheus.APP_IP_PLACEHOLDER.nip.io
+  prometheusSpec:
+    nodeSelector:
+      node-role: monitoring
+    tolerations:
+      - key: dedicated
+        value: monitoring
+        effect: NoSchedule
 
 alertmanager:
   ingress:
     enabled: true
     ingressClassName: nginx
     hosts:
-      - alertmanager.local
+      - alertmanager.APP_IP_PLACEHOLDER.nip.io
+  alertmanagerSpec:
+    nodeSelector:
+      node-role: monitoring
+    tolerations:
+      - key: dedicated
+        value: monitoring
+        effect: NoSchedule
+
+# kube-state-metrics et node-exporter tournent sur tous les noeuds
+nodeExporter:
+  enabled: true

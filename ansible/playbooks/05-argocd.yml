@@ -1,0 +1,6 @@
+---
+- name: Installation d'ArgoCD et bootstrap GitOps
+  hosts: control_plane
+  become: false
+  roles:
+    - argocd

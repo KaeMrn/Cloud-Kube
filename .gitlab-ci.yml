@@ -1,0 +1,218 @@
+stages:
+  - validate
+  - provision
+  - configure
+  - verify
+
+variables:
+  AWS_DEFAULT_REGION: eu-west-1
+  TF_IN_AUTOMATION: "true"
+
+# ── Stage 1 : Validate ──────────────────────────────────────────────────────
+
+terraform:validate:
+  stage: validate
+  image: hashicorp/terraform:1.9
+  script:
+    - terraform init -backend=false
+    - terraform validate
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+ansible:lint:
+  stage: validate
+  image: pipelinecomponents/ansible-lint:latest
+  script:
+    - ansible-lint ansible/playbooks/ --exclude ansible/roles/
+  allow_failure: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# ── Stage 2 : Provision ─────────────────────────────────────────────────────
+
+terraform:apply:
+  stage: provision
+  image: hashicorp/terraform:1.9
+  environment:
+    name: production
+  script:
+    - terraform init
+    - terraform apply -auto-approve
+    - terraform output -json > tf-outputs.json
+    - echo "=== IPs provisionnées ==="
+    - cat tf-outputs.json
+  artifacts:
+    paths:
+      - tf-outputs.json
+    expire_in: 2 hours
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /\[skip ci\]/
+
+# ── Stage 3 : Configure ─────────────────────────────────────────────────────
+
+ansible:deploy:
+  stage: configure
+  image: python:3.11-slim
+  needs:
+    - job: terraform:apply
+      artifacts: true
+  before_script:
+    # Installer Ansible et dépendances
+    - pip install ansible ansible-lint boto3 jinja2 --quiet
+
+    # Configurer la clé SSH
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan -t ed25519 $(python3 -c "
+        import json
+        with open('tf-outputs.json') as f:
+            tf = json.load(f)
+        ips = [
+            tf['kube1_public_ip']['value'],
+            tf['kube2_public_ip']['value'],
+            tf['ingress_public_ip']['value'],
+            tf['monitoring_public_ip']['value'],
+        ]
+        print(' '.join(ips))
+      ") >> ~/.ssh/known_hosts 2>/dev/null || true
+
+    # Configurer git pour le commit des IPs
+    - git config --global user.email "ci@kubequest.local"
+    - git config --global user.name "GitLab CI"
+
+  script:
+    # ── 1. Extraire les IPs depuis Terraform outputs
+    - |
+      python3 << 'EOF'
+      import json, os
+
+      with open('tf-outputs.json') as f:
+          tf = json.load(f)
+
+      kube1_ip   = tf['kube1_public_ip']['value']
+      kube2_ip   = tf['kube2_public_ip']['value']
+      ingress_ip = tf['ingress_public_ip']['value']
+      mon_ip     = tf['monitoring_public_ip']['value']
+
+      # L'IP de l'ingress est l'IP publique exposée (nip.io)
+      app_ip = ingress_ip
+
+      print(f"kube-1:    {kube1_ip}")
+      print(f"kube-2:    {kube2_ip}")
+      print(f"ingress:   {ingress_ip}  ← IP pour nip.io")
+      print(f"monitoring:{mon_ip}")
+
+      # Écrire les IPs pour les étapes suivantes
+      with open('.ci-ips', 'w') as f:
+          f.write(f"KUBE1_IP={kube1_ip}\n")
+          f.write(f"KUBE2_IP={kube2_ip}\n")
+          f.write(f"INGRESS_IP={ingress_ip}\n")
+          f.write(f"MON_IP={mon_ip}\n")
+          f.write(f"APP_IP={app_ip}\n")
+      EOF
+
+    - source .ci-ips
+
+    # ── 2. Générer l'inventaire Ansible
+    - |
+      cat > ansible/inventory/hosts.ini << EOF
+      [control_plane]
+      kube-1 ansible_host=${KUBE1_IP} ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/id_ed25519
+
+      [workers]
+      kube-2     ansible_host=${KUBE2_IP}    ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/id_ed25519
+      ingress    ansible_host=${INGRESS_IP}  ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/id_ed25519
+      monitoring ansible_host=${MON_IP}      ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/id_ed25519
+
+      [k8s_cluster:children]
+      control_plane
+      workers
+      EOF
+      echo "=== Inventaire généré ==="
+      cat ansible/inventory/hosts.ini
+
+    # ── 3. Mettre à jour APP_IP_PLACEHOLDER dans tous les fichiers de config
+    - |
+      python3 << 'EOF'
+      import os, re
+
+      app_ip = os.environ['APP_IP']
+
+      files_to_patch = [
+          'components/auth/dex-values.yaml',
+          'components/auth/oauth2-proxy-values.yaml',
+          'components/auth/oauth2-proxy-ingress.yaml',
+          'components/monitoring/values.yaml',
+          'components/portainer/values.yaml',
+          'helm/sample-app/values.yaml',
+      ]
+
+      for fpath in files_to_patch:
+          with open(fpath) as f:
+              content = f.read()
+          if 'APP_IP_PLACEHOLDER' in content:
+              updated = content.replace('APP_IP_PLACEHOLDER', app_ip)
+              with open(fpath, 'w') as f:
+                  f.write(updated)
+              print(f"Patché: {fpath}")
+          else:
+              print(f"Déjà à jour: {fpath}")
+      EOF
+
+    # ── 4. Committer et pusher les IPs mises à jour
+    - |
+      git add \
+        components/auth/dex-values.yaml \
+        components/auth/oauth2-proxy-values.yaml \
+        components/auth/oauth2-proxy-ingress.yaml \
+        components/monitoring/values.yaml \
+        components/portainer/values.yaml \
+        helm/sample-app/values.yaml
+      git diff --cached --quiet && echo "Aucun changement d'IP" || (
+        git commit -m "ci: update nip.io IP to ${APP_IP} [skip ci]"
+        git remote set-url origin "https://ci:${GITLAB_TOKEN}@gitlab.com/exesiga/t-cloud.git"
+        git push origin main
+      )
+
+    # ── 5. Lancer les playbooks Ansible
+    - cd ansible
+    - ansible-playbook playbooks/00-ping.yml
+    - ansible-playbook playbooks/01-prereqs.yml
+    - ansible-playbook playbooks/02-control-plane.yml
+    - ansible-playbook playbooks/03-workers.yml
+    - ansible-playbook playbooks/04-node-labels.yml
+    - ansible-playbook playbooks/05-argocd.yml
+    - ansible-playbook playbooks/06-addons.yml
+
+  artifacts:
+    paths:
+      - kubeconfig
+    expire_in: 2 hours
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /\[skip ci\]/
+
+# ── Stage 4 : Verify ────────────────────────────────────────────────────────
+
+cluster:verify:
+  stage: verify
+  image: bitnami/kubectl:1.29
+  needs:
+    - job: ansible:deploy
+      artifacts: true
+  before_script:
+    - mkdir -p ~/.kube
+    - cp kubeconfig ~/.kube/config
+  script:
+    - echo "=== Noeuds du cluster ==="
+    - kubectl get nodes -o wide
+    - echo ""
+    - echo "=== Applications ArgoCD ==="
+    - kubectl get applications -n argocd
+    - echo ""
+    - echo "=== Tous les pods ==="
+    - kubectl get pods -A
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /\[skip ci\]/

@@ -1,0 +1,6 @@
+---
+- name: Jonction des workers au cluster
+  hosts: workers
+  become: true
+  roles:
+    - worker

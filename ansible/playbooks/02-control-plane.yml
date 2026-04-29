@@ -1,0 +1,6 @@
+---
+- name: Initialisation du control plane Kubernetes
+  hosts: control_plane
+  become: true
+  roles:
+    - control-plane

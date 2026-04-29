@@ -1,0 +1,47 @@
+---
+- name: Créer le répertoire pour les clés APT Kubernetes
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+
+- name: Télécharger la clé GPG Kubernetes
+  ansible.builtin.shell: |
+    curl -fsSL https://pkgs.k8s.io/core:/stable:/v{{ k8s_version }}/deb/Release.key \
+      | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+  args:
+    creates: /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+
+- name: Ajouter le dépôt APT Kubernetes
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/kubernetes.list
+    content: |
+      deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v{{ k8s_version }}/deb/ /
+    mode: '0644'
+
+- name: Mettre à jour apt
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Installer kubelet, kubeadm et kubectl
+  ansible.builtin.apt:
+    name:
+      - "kubelet={{ k8s_version }}.*"
+      - "kubeadm={{ k8s_version }}.*"
+      - "kubectl={{ k8s_version }}.*"
+    state: present
+
+- name: Bloquer les mises à jour automatiques (apt-mark hold)
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop:
+    - kubelet
+    - kubeadm
+    - kubectl
+
+- name: Activer et démarrer kubelet
+  ansible.builtin.systemd:
+    name: kubelet
+    enabled: true
+    state: started

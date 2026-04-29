@@ -1,0 +1,18 @@
+---
+# Kubernetes
+k8s_version: "1.29"
+pod_cidr: "192.168.0.0/16"
+calico_version: "v3.27.0"
+calico_manifest: "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/calico.yaml"
+
+# local-path-provisioner
+local_path_provisioner_version: "v0.0.26"
+local_path_provisioner_manifest: "https://raw.githubusercontent.com/rancher/local-path-provisioner/{{ local_path_provisioner_version }}/deploy/local-path-storage.yaml"
+
+# OPA / Gatekeeper
+gatekeeper_version: "v3.14.0"
+gatekeeper_manifest: "https://raw.githubusercontent.com/open-policy-agent/gatekeeper/{{ gatekeeper_version }}/deploy/gatekeeper.yaml"
+
+# SSH
+ansible_ssh_private_key_file: "~/.ssh/id_ed25519"
+ansible_user: ubuntu

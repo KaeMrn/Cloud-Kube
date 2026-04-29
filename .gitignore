@@ -10,6 +10,13 @@ terraform.tfstate.backup
 *.key
 kubeconfig
 
+# Ansible
+ansible/inventory/hosts.ini
+
+# CI artifacts
+tf-outputs.json
+.ci-ips
+
 # Claude Code
 .claude/
 

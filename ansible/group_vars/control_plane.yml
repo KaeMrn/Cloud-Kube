@@ -1,0 +1,8 @@
+---
+# ArgoCD
+argocd_version: "v2.11.3"
+argocd_manifest: "https://raw.githubusercontent.com/argoproj/argo-cd/{{ argocd_version }}/manifests/install.yaml"
+
+# Repo GitLab
+git_repo_url: "https://gitlab.com/exesiga/t-cloud.git"
+git_repo_branch: "main"

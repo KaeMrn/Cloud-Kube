@@ -1,0 +1,39 @@
+---
+- name: Labels et taints sur les noeuds dédiés
+  hosts: control_plane
+  become: false
+  tasks:
+    - name: Attendre que tous les noeuds soient Ready
+      ansible.builtin.command: >
+        kubectl wait node --all --for=condition=Ready --timeout=300s
+      register: wait_result
+      changed_when: false
+
+    - name: Label nœud ingress
+      ansible.builtin.command: >
+        kubectl label node ingress node-role=ingress --overwrite
+      changed_when: true
+
+    - name: Taint nœud ingress (dédié au trafic entrant)
+      ansible.builtin.command: >
+        kubectl taint node ingress dedicated=ingress:NoSchedule --overwrite
+      changed_when: true
+
+    - name: Label nœud monitoring
+      ansible.builtin.command: >
+        kubectl label node monitoring node-role=monitoring --overwrite
+      changed_when: true
+
+    - name: Taint nœud monitoring (dédié à l'observabilité)
+      ansible.builtin.command: >
+        kubectl taint node monitoring dedicated=monitoring:NoSchedule --overwrite
+      changed_when: true
+
+    - name: Vérifier les labels
+      ansible.builtin.command: kubectl get nodes --show-labels
+      register: nodes_labels
+      changed_when: false
+
+    - name: Afficher les labels
+      ansible.builtin.debug:
+        var: nodes_labels.stdout_lines

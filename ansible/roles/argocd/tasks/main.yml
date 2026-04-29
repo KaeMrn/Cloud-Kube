@@ -1,0 +1,55 @@
+---
+- name: Vérifier si ArgoCD est déjà installé
+  ansible.builtin.command: kubectl get namespace argocd
+  register: argocd_ns
+  changed_when: false
+  failed_when: false
+
+- name: Créer le namespace argocd
+  ansible.builtin.command: kubectl create namespace argocd
+  when: argocd_ns.rc != 0
+  changed_when: true
+
+- name: Installer ArgoCD
+  ansible.builtin.command: >
+    kubectl apply -n argocd -f {{ argocd_manifest }}
+  when: argocd_ns.rc != 0
+  changed_when: true
+
+- name: Attendre que ArgoCD server soit disponible
+  ansible.builtin.command: >
+    kubectl wait --for=condition=Available deployment/argocd-server
+    -n argocd --timeout=300s
+  register: argocd_ready
+  changed_when: false
+
+- name: Appliquer le AppProject kubequest
+  ansible.builtin.command: >
+    kubectl apply -f {{ playbook_dir }}/../argocd/projects/kubequest.yaml
+  changed_when: true
+
+- name: Appliquer le root-app (bootstrap App-of-Apps)
+  ansible.builtin.command: >
+    kubectl apply -f {{ playbook_dir }}/../argocd/bootstrap/root-app.yaml
+  changed_when: true
+
+- name: Afficher l'IP du service ArgoCD
+  ansible.builtin.command: >
+    kubectl get svc argocd-server -n argocd
+    -o jsonpath='{.spec.clusterIP}'
+  register: argocd_ip
+  changed_when: false
+
+- name: Récupérer le mot de passe admin initial d'ArgoCD
+  ansible.builtin.command: >
+    kubectl -n argocd get secret argocd-initial-admin-secret
+    -o jsonpath='{.data.password}'
+  register: argocd_password_b64
+  changed_when: false
+
+- name: Afficher les informations d'accès ArgoCD
+  ansible.builtin.debug:
+    msg:
+      - "ArgoCD installé — kubectl port-forward svc/argocd-server -n argocd 8080:443"
+      - "Login: admin"
+      - "Password (base64): {{ argocd_password_b64.stdout }}"

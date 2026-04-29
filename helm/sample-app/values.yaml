@@ -26,7 +26,7 @@ app:
   ingress:
     enabled: true
     className: nginx
-    host: app.108.130.107.178.nip.io   # à mettre à jour avec l'IP de kube-2
+    host: app.APP_IP_PLACEHOLDER.nip.io
 
   # Affinité — force à répartir les pods sur des nodes différents
   affinity:
