@@ -3,7 +3,6 @@
   ansible.builtin.apt:
     name: containerd
     state: present
-    update_cache: true
 
 - name: Créer le répertoire de configuration containerd
   ansible.builtin.file:

@@ -1,4 +1,17 @@
 ---
+- name: Arrêter unattended-upgrades (évite le lock apt sur nouvelles VMs)
+  ansible.builtin.systemd:
+    name: unattended-upgrades
+    state: stopped
+  failed_when: false
+
+- name: Attendre la libération du lock apt
+  ansible.builtin.shell: |
+    while fuser /var/lib/dpkg/lock-frontend /var/lib/apt/lists/lock >/dev/null 2>&1; do
+      sleep 5
+    done
+  changed_when: false
+
 - name: Mettre à jour apt
   ansible.builtin.apt:
     update_cache: true
