@@ -2,5 +2,8 @@
 - name: Installation d'ArgoCD et bootstrap GitOps
   hosts: control_plane
   become: false
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
+    - "{{ playbook_dir }}/../group_vars/control_plane.yml"
   roles:
     - argocd

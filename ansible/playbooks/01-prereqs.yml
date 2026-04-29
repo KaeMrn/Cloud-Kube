@@ -2,6 +2,8 @@
 - name: Prérequis Kubernetes sur tous les noeuds
   hosts: k8s_cluster
   become: true
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
   roles:
     - common
     - containerd

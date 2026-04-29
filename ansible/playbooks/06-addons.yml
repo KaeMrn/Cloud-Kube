@@ -2,6 +2,8 @@
 - name: Addons Kubernetes (stockage, OPA)
   hosts: control_plane
   become: false
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
   tasks:
     - name: Installer local-path-provisioner
       ansible.builtin.command: >

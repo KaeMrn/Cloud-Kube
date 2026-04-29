@@ -66,6 +66,7 @@ ansible:deploy:
     ANSIBLE_CONFIG: "$CI_PROJECT_DIR/ansible/ansible.cfg"
     ANSIBLE_ROLES_PATH: "$CI_PROJECT_DIR/ansible/roles"
     ANSIBLE_INVENTORY: "$CI_PROJECT_DIR/ansible/inventory/hosts.ini"
+    ANSIBLE_VARS_ENABLED: "host_group_vars"
   before_script:
     - apt-get update -qq && apt-get install -y -qq git openssh-client
     - pip install ansible boto3 --quiet
