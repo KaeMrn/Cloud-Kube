@@ -7,7 +7,7 @@ ingress:
   annotations:
     nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
   hosts:
-    - host: portainer.APP_IP_PLACEHOLDER.nip.io
+    - host: portainer.34.242.223.41.nip.io
       paths:
         - path: /
           pathType: Prefix

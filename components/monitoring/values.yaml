@@ -5,9 +5,9 @@ grafana:
     ingressClassName: nginx
     annotations:
       nginx.ingress.kubernetes.io/auth-url: "http://oauth2-proxy.auth.svc.cluster.local:80/oauth2/auth"
-      nginx.ingress.kubernetes.io/auth-signin: "http://auth.APP_IP_PLACEHOLDER.nip.io/oauth2/sign_in?rd=$scheme://$host$escaped_request_uri"
+      nginx.ingress.kubernetes.io/auth-signin: "http://auth.34.242.223.41.nip.io/oauth2/sign_in?rd=$scheme://$host$escaped_request_uri"
     hosts:
-      - grafana.APP_IP_PLACEHOLDER.nip.io
+      - grafana.34.242.223.41.nip.io
   nodeSelector:
     node-role: monitoring
   tolerations:
@@ -26,7 +26,7 @@ prometheus:
     enabled: true
     ingressClassName: nginx
     hosts:
-      - prometheus.APP_IP_PLACEHOLDER.nip.io
+      - prometheus.34.242.223.41.nip.io
   prometheusSpec:
     nodeSelector:
       node-role: monitoring
@@ -40,7 +40,7 @@ alertmanager:
     enabled: true
     ingressClassName: nginx
     hosts:
-      - alertmanager.APP_IP_PLACEHOLDER.nip.io
+      - alertmanager.34.242.223.41.nip.io
   alertmanagerSpec:
     nodeSelector:
       node-role: monitoring
