@@ -192,7 +192,9 @@ ansible:deploy:
 
 cluster:verify:
   stage: verify
-  image: bitnami/kubectl:latest
+  image:
+    name: bitnami/kubectl:latest
+    entrypoint: [""]
   needs:
     - job: ansible:deploy
       artifacts: true
