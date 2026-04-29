@@ -162,7 +162,7 @@ ansible:deploy:
       git diff --cached --quiet && echo "Aucun changement IP" || (
         git commit -m "ci: update nip.io IP to ${APP_IP} [skip ci]" &&
         git remote set-url origin "https://ci:${GITLAB_TOKEN}@gitlab.com/exesiga/t-cloud.git" &&
-        git push origin main
+        git push origin HEAD:main
       )
 
     # ── 7. Lancer les playbooks Ansible
