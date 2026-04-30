@@ -121,6 +121,9 @@ resource "aws_instance" "kube1" {
   user_data = <<-EOF
     #!/bin/bash
     hostnamectl set-hostname kube-1
+    echo "MaxStartups 50:30:100" >> /etc/ssh/sshd_config
+    echo "MaxSessions 20" >> /etc/ssh/sshd_config
+    systemctl restart ssh
     apt-get update -y
     apt-get install -y curl wget apt-transport-https
   EOF
