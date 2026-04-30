@@ -113,6 +113,12 @@ resource "aws_instance" "kube1" {
   vpc_security_group_ids      = [aws_security_group.kubequest.id]
   associate_public_ip_address = true
 
+  metadata_options {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
+    http_endpoint               = "enabled"
+  }
+
   root_block_device {
     volume_size = 20 # GB
     volume_type = "gp3"
@@ -124,6 +130,10 @@ resource "aws_instance" "kube1" {
     apt-get update -y
     apt-get install -y curl wget apt-transport-https
   EOF
+
+  lifecycle {
+    ignore_changes = [ami, user_data]
+  }
 
   tags = {
     Name    = "kube-1"
@@ -142,6 +152,12 @@ resource "aws_instance" "kube2" {
   vpc_security_group_ids      = [aws_security_group.kubequest.id]
   associate_public_ip_address = true
 
+  metadata_options {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
+    http_endpoint               = "enabled"
+  }
+
   root_block_device {
     volume_size = 20
     volume_type = "gp3"
@@ -153,6 +169,10 @@ resource "aws_instance" "kube2" {
     apt-get update -y
     apt-get install -y curl wget apt-transport-https
   EOF
+
+  lifecycle {
+    ignore_changes = [ami, user_data]
+  }
 
   tags = {
     Name    = "kube-2"
@@ -171,6 +191,12 @@ resource "aws_instance" "ingress" {
   vpc_security_group_ids      = [aws_security_group.kubequest.id]
   associate_public_ip_address = true
 
+  metadata_options {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
+    http_endpoint               = "enabled"
+  }
+
   root_block_device {
     volume_size = 15
     volume_type = "gp3"
@@ -182,6 +208,10 @@ resource "aws_instance" "ingress" {
     apt-get update -y
     apt-get install -y curl wget apt-transport-https
   EOF
+
+  lifecycle {
+    ignore_changes = [ami, user_data]
+  }
 
   tags = {
     Name    = "ingress"
@@ -200,6 +230,12 @@ resource "aws_instance" "monitoring" {
   vpc_security_group_ids      = [aws_security_group.kubequest.id]
   associate_public_ip_address = true
 
+  metadata_options {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
+    http_endpoint               = "enabled"
+  }
+
   root_block_device {
     volume_size = 30 # Plus grand : Prometheus + Loki stockent des données
     volume_type = "gp3"
@@ -211,6 +247,10 @@ resource "aws_instance" "monitoring" {
     apt-get update -y
     apt-get install -y curl wget apt-transport-https
   EOF
+
+  lifecycle {
+    ignore_changes = [ami, user_data]
+  }
 
   tags = {
     Name    = "monitoring"
