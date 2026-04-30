@@ -69,7 +69,7 @@ ansible:deploy:
     ANSIBLE_VARS_ENABLED: "host_group_vars"
     ANSIBLE_EXTRA_VARS: "ci_project_dir=$CI_PROJECT_DIR"
   before_script:
-    - apt-get update -qq && apt-get install -y -qq git openssh-client
+    - apt-get update -qq && apt-get install -y -qq git openssh-client netcat-openbsd
     - pip install ansible boto3 --quiet
     - mkdir -p ~/.ssh
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
@@ -105,29 +105,32 @@ ansible:deploy:
     - export $(grep -v '^#' .ci-ips | xargs)
     - echo "APP_IP = $APP_IP"
 
-    # ── 3. Attendre SSH + fix MaxStartups sur kube-1
+    # ── 3. Attendre port 22 ouvert (nc = TCP only, pas de banner exchange → pas de MaxStartups)
     - |
-      echo "Attente SSH sur les noeuds..."
+      echo "Attente port 22 sur les noeuds..."
       for IP in $KUBE1_IP $KUBE2_IP $INGRESS_IP $MON_IP; do
         for i in $(seq 1 36); do
-          if ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10 -o BatchMode=yes \
-              -i ~/.ssh/id_ed25519 ubuntu@$IP "echo ok" 2>/dev/null; then
-            echo "$IP prêt"
+          if nc -z -w 5 "$IP" 22 2>/dev/null; then
+            echo "$IP port 22 ouvert"
             break
           fi
           echo "Attente $IP... ($i/36)"
           sleep 10
         done
-        ssh-keyscan -T 10 -t ed25519 "$IP" >> ~/.ssh/known_hosts 2>/dev/null || true
+      done
+      echo "Attente 20s que sshd finisse de démarrer..."
+      sleep 20
+      for IP in $KUBE1_IP $KUBE2_IP $INGRESS_IP $MON_IP; do
+        ssh-keyscan -T 15 -t ed25519 "$IP" >> ~/.ssh/known_hosts 2>/dev/null || true
       done
     - |
-      echo "Fix MaxStartups sshd sur kube-1..."
+      echo "Fix MaxStartups sshd sur kube-1 (connexion unique)..."
       ssh -o StrictHostKeyChecking=no -o ConnectTimeout=15 -o BatchMode=yes \
           -i ~/.ssh/id_ed25519 ubuntu@$KUBE1_IP \
           "grep -q 'MaxStartups 50' /etc/ssh/sshd_config 2>/dev/null || \
            sudo bash -c 'printf \"\nMaxStartups 50:30:100\nMaxSessions 20\n\" >> /etc/ssh/sshd_config && \
                          systemctl reload ssh && echo reloaded'" || true
-      sleep 5
+      sleep 3
 
     # ── 4. Générer l'inventaire Ansible
     - |
