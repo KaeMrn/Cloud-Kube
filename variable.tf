@@ -13,13 +13,13 @@ variable "public_key" {
 variable "instance_type_kube" {
   description = "Type d'instance pour le control plane (kube-1)"
   type        = string
-  default     = "t3.medium" # 2 vCPU, 4 GB RAM — stable pour kubeadm + ArgoCD
+  default     = "t3.small" # 2 vCPU, 2 GB RAM
 }
 
 variable "instance_type_kube2" {
   description = "Type d'instance pour le worker node kube-2"
   type        = string
-  default     = "t3.medium" # 2 vCPU, 4 GB RAM — worker général équilibré
+  default     = "t3.small" # 2 vCPU, 2 GB RAM — était m7i-flex.large, réduit
 }
 
 variable "instance_type_small" {
