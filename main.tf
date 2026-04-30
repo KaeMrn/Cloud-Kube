@@ -125,6 +125,10 @@ resource "aws_instance" "kube1" {
     apt-get install -y curl wget apt-transport-https
   EOF
 
+  lifecycle {
+    ignore_changes = [ami, user_data]
+  }
+
   tags = {
     Name    = "kube-1"
     Role    = "control-plane"
@@ -153,6 +157,10 @@ resource "aws_instance" "kube2" {
     apt-get update -y
     apt-get install -y curl wget apt-transport-https
   EOF
+
+  lifecycle {
+    ignore_changes = [ami, user_data]
+  }
 
   tags = {
     Name    = "kube-2"
@@ -183,6 +191,10 @@ resource "aws_instance" "ingress" {
     apt-get install -y curl wget apt-transport-https
   EOF
 
+  lifecycle {
+    ignore_changes = [ami, user_data]
+  }
+
   tags = {
     Name    = "ingress"
     Role    = "ingress"
@@ -211,6 +223,10 @@ resource "aws_instance" "monitoring" {
     apt-get update -y
     apt-get install -y curl wget apt-transport-https
   EOF
+
+  lifecycle {
+    ignore_changes = [ami, user_data]
+  }
 
   tags = {
     Name    = "monitoring"

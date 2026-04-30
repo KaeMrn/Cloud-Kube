@@ -105,10 +105,20 @@ ansible:deploy:
     - export $(grep -v '^#' .ci-ips | xargs)
     - echo "APP_IP = $APP_IP"
 
-    # ── 3. Ajouter les hôtes SSH au known_hosts
+    # ── 3. Attendre que SSH soit disponible sur tous les noeuds
     - |
+      echo "Attente SSH sur les noeuds..."
       for IP in $KUBE1_IP $KUBE2_IP $INGRESS_IP $MON_IP; do
-        ssh-keyscan -T 30 -t ed25519 "$IP" >> ~/.ssh/known_hosts 2>/dev/null || true
+        for i in $(seq 1 24); do
+          if ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 \
+              -i ~/.ssh/id_ed25519 ubuntu@$IP "echo ok" 2>/dev/null; then
+            echo "$IP prêt"
+            break
+          fi
+          echo "Attente $IP... ($i/24)"
+          sleep 10
+        done
+        ssh-keyscan -T 10 -t ed25519 "$IP" >> ~/.ssh/known_hosts 2>/dev/null || true
       done
 
     # ── 4. Générer l'inventaire Ansible
