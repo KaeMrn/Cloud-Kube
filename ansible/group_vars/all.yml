@@ -16,6 +16,3 @@ gatekeeper_manifest: "https://raw.githubusercontent.com/open-policy-agent/gateke
 # SSH
 ansible_ssh_private_key_file: "~/.ssh/id_ed25519"
 ansible_user: ubuntu
-
-# Python interpreter explicite (supprime le warning de découverte automatique)
-ansible_python_interpreter: /usr/bin/python3

@@ -11,19 +11,19 @@ variable "public_key" {
 }
 
 variable "instance_type_kube" {
-  description = "Type d'instance pour le control plane (kube-1)"
+  description = "Type d'instance pour les noeuds Kubernetes (control plane + worker)"
   type        = string
-  default     = "t3.small" # 2 vCPU, 2 GB RAM
+  default     = "t3.small" # 2 vCPU, 2 GB RAM — minimum viable pour kubeadm
 }
 
 variable "instance_type_kube2" {
   description = "Type d'instance pour le worker node kube-2"
   type        = string
-  default     = "t3.small" # 2 vCPU, 2 GB RAM — était m7i-flex.large, réduit
+  default     = "m7i-flex.large" # 2 vCPU, 8 GB RAM — free tier eligible
 }
 
 variable "instance_type_small" {
   description = "Type d'instance pour ingress et monitoring"
   type        = string
-  default     = "t3.small" # 2 vCPU, 2 GB RAM — suffisant pour nginx + prometheus léger
+  default     = "t3.micro" # 2 vCPU, 1 GB RAM — suffisant pour nginx et monitoring léger
 }
