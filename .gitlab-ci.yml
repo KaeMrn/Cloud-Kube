@@ -109,17 +109,27 @@ ansible:deploy:
     - |
       echo "Attente SSH sur les noeuds..."
       for IP in $KUBE1_IP $KUBE2_IP $INGRESS_IP $MON_IP; do
-        for i in $(seq 1 24); do
-          if ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 \
+        for i in $(seq 1 36); do
+          if ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10 -o BatchMode=yes \
               -i ~/.ssh/id_ed25519 ubuntu@$IP "echo ok" 2>/dev/null; then
             echo "$IP prêt"
             break
           fi
-          echo "Attente $IP... ($i/24)"
+          echo "Attente $IP... ($i/36)"
           sleep 10
         done
         ssh-keyscan -T 10 -t ed25519 "$IP" >> ~/.ssh/known_hosts 2>/dev/null || true
       done
+
+    # ── 3b. Appliquer MaxStartups sur kube-1 (évite banner exchange timeout sous charge Ansible)
+    - |
+      echo "Application fix sshd MaxStartups sur kube-1..."
+      ssh -o StrictHostKeyChecking=no -o ConnectTimeout=15 -o BatchMode=yes \
+          -i ~/.ssh/id_ed25519 ubuntu@$KUBE1_IP \
+          "grep -q 'MaxStartups 50' /etc/ssh/sshd_config 2>/dev/null || \
+           sudo bash -c 'printf \"\nMaxStartups 50:30:100\nMaxSessions 20\n\" >> /etc/ssh/sshd_config && \
+                         systemctl reload ssh && echo reloaded'" || true
+      sleep 5
 
     # ── 4. Générer l'inventaire Ansible
     - |
