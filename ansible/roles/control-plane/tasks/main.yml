@@ -59,9 +59,9 @@
 
 - name: Régénérer le certificat API server avec l'IP publique en SAN
   ansible.builtin.shell: |
-    # Vérifier si l'IP publique est déjà dans le cert
-    if openssl x509 -noout -text -in /etc/kubernetes/pki/apiserver.crt \
-        | grep -q "{{ ansible_host }}"; then
+    PUBLIC_IP="{{ ansible_host }}"
+    CERT_INFO=$(openssl x509 -noout -text -in /etc/kubernetes/pki/apiserver.crt 2>/dev/null || echo "")
+    if echo "$CERT_INFO" | grep -q "$PUBLIC_IP"; then
       echo "SAN already present"
     else
       rm -f /etc/kubernetes/pki/apiserver.crt /etc/kubernetes/pki/apiserver.key
