@@ -104,7 +104,8 @@ ansible:deploy:
           f.write(f"INGRESS_IP={ingress_ip}\n")
           f.write(f"MON_IP={mon_ip}\n")
           f.write(f"APP_IP={ingress_ip}\n")
-          f.write(f"INSTANCE_IDS={kube1_id} {kube2_id} {ingress_id} {mon_id}\n")
+      with open('.instance-ids', 'w') as f:
+          f.write(f"{kube1_id} {kube2_id} {ingress_id} {mon_id}\n")
       PYEOF
 
     # ── 2. Charger les variables d'environnement
@@ -113,7 +114,8 @@ ansible:deploy:
 
     # ── 3. Attendre que les instances passent les status checks AWS (2/2)
     - |
-      echo "Attente des status checks AWS (2/2) pour les 4 instances..."
+      INSTANCE_IDS=$(cat .instance-ids)
+      echo "Attente des status checks AWS (2/2) pour: $INSTANCE_IDS"
       aws ec2 wait instance-status-ok --instance-ids $INSTANCE_IDS
       echo "Toutes les instances sont prêtes"
       for IP in $KUBE1_IP $KUBE2_IP $INGRESS_IP $MON_IP; do
