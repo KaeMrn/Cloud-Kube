@@ -45,6 +45,39 @@ spec:
             limits:
               cpu: "100m"
               memory: "128Mi"
+        - name: migrate
+          image: {{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}
+          command: ["php", "artisan", "migrate", "--force"]
+          env:
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sample-app-app-secret
+                  key: app-key
+            - name: APP_ENV
+              value: "production"
+            - name: DB_CONNECTION
+              value: "mysql"
+            - name: DB_HOST
+              value: "{{ .Release.Name }}-mysql"
+            - name: DB_PORT
+              value: "3306"
+            - name: DB_DATABASE
+              value: "app_database"
+            - name: DB_USERNAME
+              value: "app_user"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sample-app-db-secret
+                  key: db-password
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
 
       containers:
         - name: app
