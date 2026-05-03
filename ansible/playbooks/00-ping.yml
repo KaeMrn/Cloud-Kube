@@ -5,3 +5,7 @@
   tasks:
     - name: Ping tous les noeuds
       ansible.builtin.ping:
+      retries: 5
+      delay: 15
+      register: result
+      until: result is success

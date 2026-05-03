@@ -117,9 +117,18 @@ ansible:deploy:
       INSTANCE_IDS=$(cat .instance-ids)
       echo "Attente des status checks AWS (2/2) pour: $INSTANCE_IDS"
       aws ec2 wait instance-status-ok --instance-ids $INSTANCE_IDS
-      echo "Toutes les instances sont prêtes"
+      echo "Status checks AWS OK — vérification SSH réelle..."
       for IP in $KUBE1_IP $KUBE2_IP $INGRESS_IP $MON_IP; do
-        ssh-keyscan -T 30 -t ed25519 "$IP" >> ~/.ssh/known_hosts 2>/dev/null || true
+        for i in $(seq 1 12); do
+          if ssh -o StrictHostKeyChecking=no -o ConnectTimeout=15 -o BatchMode=yes \
+              -i ~/.ssh/id_ed25519 ubuntu@$IP "true" 2>/dev/null; then
+            echo "$IP SSH prêt"
+            ssh-keyscan -T 10 -t ed25519 "$IP" >> ~/.ssh/known_hosts 2>/dev/null || true
+            break
+          fi
+          echo "Attente SSH $IP ($i/12)..."
+          sleep 10
+        done
       done
 
     # ── 4. Générer l'inventaire Ansible
