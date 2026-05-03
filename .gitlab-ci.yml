@@ -320,15 +320,23 @@ update-ips:
       )
 
     - |
-      echo "Force ArgoCD refresh sur kube-1 (${KUBE1_IP})..."
+      echo "Force ArgoCD refresh + init portainer sur kube-1 (${KUBE1_IP})..."
       ssh-keyscan -T 10 -t ed25519 "$KUBE1_IP" >> ~/.ssh/known_hosts 2>/dev/null || true
-      ssh -o BatchMode=yes -i ~/.ssh/id_ed25519 ubuntu@$KUBE1_IP \
-        "kubectl annotate applications -n argocd --all argocd.argoproj.io/refresh=hard --overwrite"
+      ssh -o BatchMode=yes -i ~/.ssh/id_ed25519 ubuntu@$KUBE1_IP "
+        kubectl annotate applications -n argocd --all argocd.argoproj.io/refresh=hard --overwrite
+        PORTAINER_IP=\$(kubectl get svc portainer -n portainer -o jsonpath='{.spec.clusterIP}' 2>/dev/null)
+        if [ -n \"\$PORTAINER_IP\" ]; then
+          curl -s -X POST http://\${PORTAINER_IP}:9000/api/users/admin/init \
+            -H 'Content-Type: application/json' \
+            -d '{\"Username\":\"admin\",\"Password\":\"kubequest-admin\"}' | grep -v 'already exists' || true
+          echo 'Portainer admin prêt'
+        fi
+      "
       echo "URLs mises à jour :"
-      echo "  http://app.${INGRESS_IP}.nip.io"
-      echo "  http://grafana.${INGRESS_IP}.nip.io"
-      echo "  http://portainer.${INGRESS_IP}.nip.io"
-      echo "  http://auth.${INGRESS_IP}.nip.io"
+      echo "  http://app.${INGRESS_IP}.nip.io:30373"
+      echo "  http://grafana.${INGRESS_IP}.nip.io:30373"
+      echo "  http://portainer.${INGRESS_IP}.nip.io:30373"
+      echo "  http://auth.${INGRESS_IP}.nip.io:30373"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
