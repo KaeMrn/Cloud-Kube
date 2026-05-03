@@ -23,15 +23,4 @@
         -p '{"metadata": {"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
       changed_when: true
 
-    - name: Installer OPA / Gatekeeper
-      ansible.builtin.command: >
-        kubectl apply -f {{ gatekeeper_manifest }}
-      changed_when: true
-
-    - name: Attendre Gatekeeper
-      ansible.builtin.command: >
-        kubectl wait --for=condition=Ready pod
-        -l control-plane=controller-manager
-        -n gatekeeper-system --timeout=180s
-      register: gk_wait
-      changed_when: false
+    # OPA / Gatekeeper est géré par ArgoCD (argocd/apps/opa.yaml) — pas installé ici

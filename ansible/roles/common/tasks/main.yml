@@ -1,21 +1,20 @@
 ---
-- name: Arrêter unattended-upgrades (évite le lock apt sur nouvelles VMs)
-  ansible.builtin.systemd:
-    name: unattended-upgrades
-    state: stopped
-  failed_when: false
-
-- name: Attendre la libération du lock apt
+- name: Forcer la libération du lock apt (unattended-upgrades)
   ansible.builtin.shell: |
-    while fuser /var/lib/dpkg/lock-frontend /var/lib/apt/lists/lock >/dev/null 2>&1; do
-      sleep 5
-    done
+    systemctl stop unattended-upgrades apt-daily.service apt-daily-upgrade.service 2>/dev/null || true
+    systemctl kill unattended-upgrades 2>/dev/null || true
+    pkill -9 -f unattended-upgrades 2>/dev/null || true
+    rm -f /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock \
+          /var/lib/apt/lists/lock /var/cache/apt/archives/lock
+    dpkg --configure -a 2>/dev/null || true
   changed_when: false
+  failed_when: false
 
 - name: Mettre à jour apt
   ansible.builtin.apt:
     update_cache: true
     cache_valid_time: 3600
+    lock_timeout: 120
 
 - name: Installer les paquets système de base
   ansible.builtin.apt:
@@ -27,6 +26,7 @@
       - ca-certificates
       - software-properties-common
     state: present
+    lock_timeout: 120
 
 - name: Désactiver le swap (runtime)
   ansible.builtin.command: swapoff -a
