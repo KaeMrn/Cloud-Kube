@@ -6,15 +6,18 @@
     pkill -9 -f unattended-upgrades 2>/dev/null || true
     rm -f /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock \
           /var/lib/apt/lists/lock /var/cache/apt/archives/lock
+    rm -rf /var/lib/apt/lists/partial
     dpkg --configure -a 2>/dev/null || true
   changed_when: false
   failed_when: false
 
-- name: Mettre à jour apt
-  ansible.builtin.apt:
-    update_cache: true
-    cache_valid_time: 3600
-    lock_timeout: 120
+- name: Mettre à jour apt (timeout réseau 30s par source)
+  ansible.builtin.shell: >
+    apt-get update
+    -o Acquire::http::Timeout=30
+    -o Acquire::ftp::Timeout=30
+  changed_when: true
+  failed_when: false
 
 - name: Installer les paquets système de base
   ansible.builtin.apt:
