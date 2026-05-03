@@ -6,7 +6,7 @@ metadata:
 spec:
   project: kubequest
   sources:
-    - repoURL: https://charts.dex.dev
+    - repoURL: https://dexidp.github.io/helm-charts
       chart: dex
       targetRevision: "0.x"
       helm:

@@ -3,9 +3,6 @@ grafana:
   ingress:
     enabled: true
     ingressClassName: nginx
-    annotations:
-      nginx.ingress.kubernetes.io/auth-url: "http://oauth2-proxy.auth.svc.cluster.local:80/oauth2/auth"
-      nginx.ingress.kubernetes.io/auth-signin: "http://auth.3.253.98.190.nip.io/oauth2/sign_in?rd=$scheme://$host$escaped_request_uri"
     hosts:
       - grafana.3.253.98.190.nip.io
   nodeSelector:
