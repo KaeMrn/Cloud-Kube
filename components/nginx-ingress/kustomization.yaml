@@ -11,3 +11,7 @@ patches:
     target:
       kind: Deployment
       name: ingress-nginx-controller
+  - path: patch-hostport.yaml
+    target:
+      kind: Deployment
+      name: ingress-nginx-controller
