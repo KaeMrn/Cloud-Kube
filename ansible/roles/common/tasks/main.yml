@@ -3,7 +3,8 @@
   ansible.builtin.shell: |
     systemctl stop unattended-upgrades apt-daily.service apt-daily-upgrade.service 2>/dev/null || true
     systemctl kill unattended-upgrades 2>/dev/null || true
-    pkill -9 -f unattended-upgrades 2>/dev/null || true
+    pkill -9 -f 'unattended-upgrades|apt-get|apt ' 2>/dev/null || true
+    sleep 2
     rm -f /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock \
           /var/lib/apt/lists/lock /var/cache/apt/archives/lock
     rm -rf /var/lib/apt/lists/partial

@@ -25,5 +25,5 @@ variable "instance_type_kube2" {
 variable "instance_type_small" {
   description = "Type d'instance pour ingress et monitoring"
   type        = string
-  default     = "t3.micro" # 2 vCPU, 1 GB RAM — suffisant pour nginx et monitoring léger
+  default     = "t3.small" # 2 vCPU, 2 GB RAM — t3.micro OOM-kill sshd pendant apt update
 }
