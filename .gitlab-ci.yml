@@ -243,7 +243,7 @@ update-ips:
   stage: maintenance
   image: python:3.11-slim
   before_script:
-    - apt-get update -qq && apt-get install -y -qq openssh-client
+    - apt-get update -qq && apt-get install -y -qq openssh-client git
     - pip install awscli --quiet
     - mkdir -p ~/.ssh
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
