@@ -127,8 +127,6 @@ resource "aws_instance" "kube1" {
   user_data = <<-EOF
     #!/bin/bash
     hostnamectl set-hostname kube-1
-    apt-get update -y
-    apt-get install -y curl wget apt-transport-https
   EOF
 
   lifecycle {
@@ -166,8 +164,6 @@ resource "aws_instance" "kube2" {
   user_data = <<-EOF
     #!/bin/bash
     hostnamectl set-hostname kube-2
-    apt-get update -y
-    apt-get install -y curl wget apt-transport-https
   EOF
 
   lifecycle {
@@ -205,8 +201,6 @@ resource "aws_instance" "ingress" {
   user_data = <<-EOF
     #!/bin/bash
     hostnamectl set-hostname ingress
-    apt-get update -y
-    apt-get install -y curl wget apt-transport-https
   EOF
 
   lifecycle {
@@ -244,8 +238,6 @@ resource "aws_instance" "monitoring" {
   user_data = <<-EOF
     #!/bin/bash
     hostnamectl set-hostname monitoring
-    apt-get update -y
-    apt-get install -y curl wget apt-transport-https
   EOF
 
   lifecycle {

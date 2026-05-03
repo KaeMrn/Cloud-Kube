@@ -18,6 +18,26 @@ output "monitoring_public_ip" {
   value       = aws_instance.monitoring.public_ip
 }
 
+output "kube1_instance_id" {
+  description = "ID de l'instance kube-1"
+  value       = aws_instance.kube1.id
+}
+
+output "kube2_instance_id" {
+  description = "ID de l'instance kube-2"
+  value       = aws_instance.kube2.id
+}
+
+output "ingress_instance_id" {
+  description = "ID de l'instance ingress"
+  value       = aws_instance.ingress.id
+}
+
+output "monitoring_instance_id" {
+  description = "ID de l'instance monitoring"
+  value       = aws_instance.monitoring.id
+}
+
 output "ssh_commands" {
   description = "Commandes SSH pour se connecter à chaque machine"
   value = {

@@ -70,12 +70,12 @@ ansible:deploy:
     ANSIBLE_EXTRA_VARS: "ci_project_dir=$CI_PROJECT_DIR"
   before_script:
     - apt-get update -qq && apt-get install -y -qq git openssh-client netcat-openbsd
-    - pip install ansible boto3 --quiet
+    - pip install ansible boto3 awscli --quiet
     - mkdir -p ~/.ssh
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
   script:
-    # ── 1. Extraire les IPs depuis les outputs Terraform
+    # ── 1. Extraire les IPs et IDs depuis les outputs Terraform
     - |
       python3 - << 'PYEOF'
       import json
@@ -88,10 +88,15 @@ ansible:deploy:
       ingress_ip = tf['ingress_public_ip']['value']
       mon_ip     = tf['monitoring_public_ip']['value']
 
-      print(f"kube-1:    {kube1_ip}")
-      print(f"kube-2:    {kube2_ip}")
-      print(f"ingress:   {ingress_ip}  <- IP pour nip.io")
-      print(f"monitoring:{mon_ip}")
+      kube1_id   = tf['kube1_instance_id']['value']
+      kube2_id   = tf['kube2_instance_id']['value']
+      ingress_id = tf['ingress_instance_id']['value']
+      mon_id     = tf['monitoring_instance_id']['value']
+
+      print(f"kube-1:    {kube1_ip} ({kube1_id})")
+      print(f"kube-2:    {kube2_ip} ({kube2_id})")
+      print(f"ingress:   {ingress_ip}  <- IP pour nip.io ({ingress_id})")
+      print(f"monitoring:{mon_ip} ({mon_id})")
 
       with open('.ci-ips', 'w') as f:
           f.write(f"KUBE1_IP={kube1_ip}\n")
@@ -99,26 +104,20 @@ ansible:deploy:
           f.write(f"INGRESS_IP={ingress_ip}\n")
           f.write(f"MON_IP={mon_ip}\n")
           f.write(f"APP_IP={ingress_ip}\n")
+          f.write(f"INSTANCE_IDS={kube1_id} {kube2_id} {ingress_id} {mon_id}\n")
       PYEOF
 
     # ── 2. Charger les variables d'environnement
     - export $(grep -v '^#' .ci-ips | xargs)
     - echo "APP_IP = $APP_IP"
 
-    # ── 3. Attendre que SSH soit réellement prêt (vraie connexion, pas juste TCP)
+    # ── 3. Attendre que les instances passent les status checks AWS (2/2)
     - |
-      echo "Attente SSH sur les noeuds..."
+      echo "Attente des status checks AWS (2/2) pour les 4 instances..."
+      aws ec2 wait instance-status-ok --instance-ids $INSTANCE_IDS
+      echo "Toutes les instances sont prêtes"
       for IP in $KUBE1_IP $KUBE2_IP $INGRESS_IP $MON_IP; do
-        for i in $(seq 1 36); do
-          if ssh -o StrictHostKeyChecking=no -o ConnectTimeout=30 -o BatchMode=yes \
-              -i ~/.ssh/id_ed25519 ubuntu@$IP "true" 2>/dev/null; then
-            echo "$IP SSH prêt"
-            ssh-keyscan -T 10 -t ed25519 "$IP" >> ~/.ssh/known_hosts 2>/dev/null || true
-            break
-          fi
-          echo "Attente $IP... ($i/36)"
-          sleep 15
-        done
+        ssh-keyscan -T 30 -t ed25519 "$IP" >> ~/.ssh/known_hosts 2>/dev/null || true
       done
 
     # ── 4. Générer l'inventaire Ansible
