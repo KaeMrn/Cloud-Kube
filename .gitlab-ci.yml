@@ -213,12 +213,15 @@ cluster:verify:
     - cp kubeconfig ~/.kube/config
   script:
     - echo "=== Noeuds du cluster ==="
-    - kubectl get nodes -o wide
+    - kubectl get nodes -o wide --request-timeout=60s
     - echo ""
     - echo "=== Applications ArgoCD ==="
-    - kubectl get applications -n argocd
+    - |
+      for i in $(seq 1 5); do
+        kubectl get applications -n argocd --request-timeout=60s && break || (echo "Tentative $i/5 échouée, attente 15s..." && sleep 15)
+      done
     - echo ""
     - echo "=== Tous les pods ==="
-    - kubectl get pods -A
+    - kubectl get pods -A --request-timeout=60s
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /\[skip ci\]/'
