@@ -3,6 +3,7 @@ stages:
   - provision
   - configure
   - verify
+  - maintenance
 
 variables:
   AWS_DEFAULT_REGION: eu-west-1
@@ -235,3 +236,99 @@ cluster:verify:
     - kubectl get pods -A --request-timeout=60s
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_MESSAGE !~ /\[skip ci\]/'
+
+# ── Stage 5 : Maintenance ───────────────────────────────────────────────────
+
+update-ips:
+  stage: maintenance
+  image: python:3.11-slim
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq openssh-client
+    - pip install awscli --quiet
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+  script:
+    - |
+      python3 - << 'PYEOF'
+      import re, subprocess, sys
+
+      def aws_ip(name):
+          r = subprocess.run([
+              'aws', 'ec2', 'describe-instances', '--region', 'eu-west-1',
+              '--filters', f'Name=tag:Name,Values={name}',
+                           'Name=instance-state-name,Values=running',
+              '--query', 'Reservations[0].Instances[0].PublicIpAddress',
+              '--output', 'text'
+          ], capture_output=True, text=True)
+          ip = r.stdout.strip()
+          if not ip or ip == 'None':
+              print(f"ERREUR: impossible de trouver l'IP de {name}")
+              sys.exit(1)
+          return ip
+
+      ingress_ip = aws_ip('ingress')
+      kube1_ip   = aws_ip('kube-1')
+      print(f"ingress IP : {ingress_ip}")
+      print(f"kube-1  IP : {kube1_ip}")
+
+      files = [
+          'components/auth/dex-values.yaml',
+          'components/auth/oauth2-proxy-values.yaml',
+          'components/auth/oauth2-proxy-ingress.yaml',
+          'components/monitoring/values.yaml',
+          'components/monitoring/grafana-ingress.yaml',
+          'components/portainer/values.yaml',
+          'helm/sample-app/values.yaml',
+      ]
+      for fpath in files:
+          try:
+              with open(fpath) as f:
+                  content = f.read()
+              new_content = re.sub(r'\d+\.\d+\.\d+\.\d+\.nip\.io', f'{ingress_ip}.nip.io', content)
+              if new_content != content:
+                  with open(fpath, 'w') as f:
+                      f.write(new_content)
+                  print(f"Mis à jour : {fpath}")
+              else:
+                  print(f"Déjà à jour: {fpath}")
+          except FileNotFoundError:
+              print(f"Ignoré (absent): {fpath}")
+
+      with open('.update-env', 'w') as f:
+          f.write(f"INGRESS_IP={ingress_ip}\n")
+          f.write(f"KUBE1_IP={kube1_ip}\n")
+      PYEOF
+
+    - export $(cat .update-env | xargs)
+
+    - git config --global user.email "ci@kubequest.local"
+    - git config --global user.name "GitLab CI"
+    - |
+      git add \
+        components/auth/dex-values.yaml \
+        components/auth/oauth2-proxy-values.yaml \
+        components/auth/oauth2-proxy-ingress.yaml \
+        components/monitoring/values.yaml \
+        components/monitoring/grafana-ingress.yaml \
+        components/portainer/values.yaml \
+        helm/sample-app/values.yaml
+      git diff --cached --quiet && echo "Aucun changement IP" || (
+        git commit -m "ci: update nip.io IP to ${INGRESS_IP} [skip ci]" &&
+        git remote set-url origin "https://ci:${GITLAB_TOKEN}@gitlab.com/exesiga/t-cloud.git" &&
+        git push origin HEAD:main
+      )
+
+    - |
+      echo "Force ArgoCD refresh sur kube-1 (${KUBE1_IP})..."
+      ssh-keyscan -T 10 -t ed25519 "$KUBE1_IP" >> ~/.ssh/known_hosts 2>/dev/null || true
+      ssh -o BatchMode=yes -i ~/.ssh/id_ed25519 ubuntu@$KUBE1_IP \
+        "kubectl annotate applications -n argocd --all argocd.argoproj.io/refresh=hard --overwrite"
+      echo "URLs mises à jour :"
+      echo "  http://app.${INGRESS_IP}.nip.io"
+      echo "  http://grafana.${INGRESS_IP}.nip.io"
+      echo "  http://portainer.${INGRESS_IP}.nip.io"
+      echo "  http://auth.${INGRESS_IP}.nip.io"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
