@@ -58,8 +58,15 @@
   ansible.builtin.set_fact:
     join_command: "{{ join_command_raw.stdout }}"
 
-- name: Récupérer le kubeconfig vers le runner CI
+- name: Créer un kubeconfig CI avec l'IP publique (le runner ne peut pas atteindre l'IP privée)
+  ansible.builtin.shell: |
+    cp /home/ubuntu/.kube/config /tmp/kubeconfig-ci
+    sed -i 's|https://{{ ansible_default_ipv4.address }}:6443|https://{{ ansible_host }}:6443|g' /tmp/kubeconfig-ci
+    sed -i '/certificate-authority-data:/c\    insecure-skip-tls-verify: true' /tmp/kubeconfig-ci
+  changed_when: false
+
+- name: Récupérer le kubeconfig CI vers le runner
   ansible.builtin.fetch:
-    src: /home/ubuntu/.kube/config
+    src: /tmp/kubeconfig-ci
     dest: "{{ ci_project_dir }}/kubeconfig"
     flat: true
