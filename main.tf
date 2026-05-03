@@ -127,6 +127,7 @@ resource "aws_instance" "kube1" {
   user_data = <<-EOF
     #!/bin/bash
     hostnamectl set-hostname kube-1
+    systemctl disable --now unattended-upgrades apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
   EOF
 
   lifecycle {

@@ -1,4 +1,15 @@
 ---
+- name: Désactiver unattended-upgrades définitivement (incompatible avec K8s)
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop:
+    - unattended-upgrades
+    - apt-daily.timer
+    - apt-daily-upgrade.timer
+  failed_when: false
+
 - name: Forcer la libération du lock apt (unattended-upgrades)
   ansible.builtin.shell: |
     systemctl stop unattended-upgrades apt-daily.service apt-daily-upgrade.service 2>/dev/null || true
