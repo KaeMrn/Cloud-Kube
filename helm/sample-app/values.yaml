@@ -26,7 +26,7 @@ app:
   ingress:
     enabled: true
     className: nginx
-    host: app.34.242.223.41.nip.io
+    host: app.3.253.98.190.nip.io
 
   # Affinité — force à répartir les pods sur des nodes différents
   affinity:
